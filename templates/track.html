@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card p-4 mb-4">
+    <h4 class="fw-bold mb-3"><i class="bi bi-search text-primary me-2"></i>Track Your Grievance Status</h4>
+    <form method="GET" action="{{ url_for('track') }}" class="row g-2">
+        <div class="col-md-9">
+            <input type="text" name="q" value="{{ query }}" class="form-control form-control-lg"
+                   placeholder="Enter Ticket ID (e.g., MLA-1001) or Mobile Number" required>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary btn-lg w-100">Check Status</button>
+        </div>
+    </form>
+</div>
+
+{% if query %}
+    {% if results %}
+        {% for item in results %}
+        <div class="card p-4 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0">{{ item.ticket_id }} &mdash; {{ item.category }}</h5>
+                {% if item.status == 'Pending' %}
+                    <span class="badge bg-danger fs-6">Pending</span>
+                {% elif item.status == 'In Progress' %}
+                    <span class="badge bg-warning text-dark fs-6">In Progress</span>
+                {% else %}
+                    <span class="badge bg-success fs-6">Resolved & Closed</span>
+                {% endif %}
+            </div>
+
+            <!-- Visual Progress Bar -->
+            {% set progress = 33 if item.status == 'Pending' else (66 if item.status == 'In Progress' else 100) %}
+            {% set bar_color = 'bg-danger' if item.status == 'Pending' else ('bg-warning' if item.status == 'In Progress' else 'bg-success') %}
+            <div class="progress my-3" style="height: 10px;">
+                <div class="progress-bar {{ bar_color }}" style="width: {{ progress }}%;"></div>
+            </div>
+
+            <div class="row g-3 small">
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Citizen:</strong> {{ item.citizen_name }} ({{ item.phone }})</p>
+                    <p class="mb-1"><strong>Locality:</strong> {{ item.locality }}</p>
+                    <p class="mb-1"><strong>Description:</strong> {{ item.description }}</p>
+                </div>
+                <div class="col-md-6 bg-light p-3 rounded">
+                    <p class="mb-1"><strong>Assigned Team:</strong> {{ item.assigned_to }}</p>
+                    <p class="mb-1"><strong>MLA Team Remarks:</strong> {{ item.remarks }}</p>
+                    <p class="mb-0 text-muted"><strong>Last Updated:</strong> {{ item.updated_at }}</p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="alert alert-warning">No records found for <strong>{{ query }}</strong>. Please check the Ticket ID or mobile number.</div>
+    {% endif %}
+{% endif %}
+{% endblock %}

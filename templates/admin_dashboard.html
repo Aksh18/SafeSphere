@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0"><i class="bi bi-speedometer2 text-primary me-2"></i>MLA Action Team Dashboard</h3>
+    <span class="badge bg-dark p-2">Total Tickets: {{ stats.total }} | Open: {{ stats.pending + stats.in_progress }}</span>
+</div>
+
+<!-- Filter Bar -->
+<form method="GET" class="card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Filter by Status</label>
+            <select name="status" class="form-select">
+                <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All Statuses</option>
+                <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                <option value="In Progress" {% if status_filter == 'In Progress' %}selected{% endif %}>In Progress</option>
+                <option value="Closed" {% if status_filter == 'Closed' %}selected{% endif %}>Closed</option>
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Filter by Category</label>
+            <select name="category" class="form-select">
+                <option value="All" {% if category_filter == 'All' %}selected{% endif %}>All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+        </div>
+    </div>
+</form>
+
+<!-- Ticket Management List -->
+{% for issue in issues %}
+<div class="card p-4 mb-3">
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge bg-dark">{{ issue.ticket_id }}</span>
+                <span class="badge bg-info text-dark">{{ issue.category }}</span>
+                <span class="badge bg-light text-dark border"><i class="bi bi-hand-thumbs-up"></i> {{ issue.upvotes }} Supporters</span>
+            </div>
+            <h6 class="fw-bold mb-1">{{ issue.locality }}</h6>
+            <p class="small mb-2">{{ issue.description }}</p>
+            <small class="text-muted">Reported by <strong>{{ issue.citizen_name }}</strong> ({{ issue.phone }}) on {{ issue.created_at }}</small>
+        </div>
+
+        <div class="col-lg-6 border-start">
+            <form action="{{ url_for('update_issue', issue_id=issue.id) }}" method="POST">
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Status</label>
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="Pending" {% if issue.status == 'Pending' %}selected{% endif %}>Pending</option>
+                            <option value="In Progress" {% if issue.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                            <option value="Closed" {% if issue.status == 'Closed' %}selected{% endif %}>Closed (Resolved)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold mb-1">Assign Officer / Dept</label>
+                        <input type="text" name="assigned_to" value="{{ issue.assigned_to }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold mb-1">Official Action Remarks</label>
+                        <input type="text" name="remarks" value="{{ issue.remarks }}" class="form-control form-control-sm" placeholder="Enter work update or closure note...">
+                    </div>
+                    <div class="col-12 text-end mt-2">
+                        <button type="submit" class="btn btn-sm btn-success fw-semibold">
+                            <i class="bi bi-check2-circle me-1"></i> Save Update
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">No issues match the selected filters.</div>
+{% endfor %}
+{% endblock %}
