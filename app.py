@@ -1,3 +1,5 @@
+import os
+import base64
 import sqlite3
 import random
 from datetime import datetime
@@ -6,7 +8,11 @@ from flask import Flask, render_template, request, redirect, url_for, flash, ses
 
 app = Flask(__name__)
 app.secret_key = "mla_portal_secret_key_change_in_prod"
-DB_NAME = "mla_portal.db"
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_NAME = os.path.join(BASE_DIR, "mla_portal.db")
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # Demo MLA Team credentials
 ADMIN_USERNAME = "admin"
@@ -39,6 +45,7 @@ def init_db():
             locality TEXT NOT NULL,
             category TEXT NOT NULL,
             description TEXT NOT NULL,
+            image_filename TEXT,
             status TEXT DEFAULT 'Pending',
             assigned_to TEXT DEFAULT 'Unassigned',
             remarks TEXT DEFAULT 'Awaiting review by MLA Office.',
@@ -47,6 +54,12 @@ def init_db():
             updated_at TEXT NOT NULL
         )
     """)
+
+    # Safely add image_filename if migrating an older database
+    try:
+        conn.execute("ALTER TABLE issues ADD COLUMN image_filename TEXT")
+    except sqlite3.OperationalError:
+        pass
 
     # Seed demo records on first run
     count = conn.execute("SELECT COUNT(*) FROM issues").fetchone()[0]
@@ -117,10 +130,19 @@ def raise_issue():
     while conn.execute("SELECT 1 FROM issues WHERE ticket_id = ?", (ticket_id,)).fetchone():
         ticket_id = f"MLA-{random.randint(1000, 9999)}"
 
+    # Save live camera photo if captured
+    image_filename = None
+    captured_image = request.form.get("captured_image", "").strip()
+    if captured_image and "," in captured_image:
+        _, encoded = captured_image.split(",", 1)
+        image_filename = f"{ticket_id}_camera.jpg"
+        with open(os.path.join(UPLOAD_FOLDER, image_filename), "wb") as f:
+            f.write(base64.b64decode(encoded))
+
     conn.execute("""
-        INSERT INTO issues (ticket_id, citizen_name, phone, locality, category, description, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (ticket_id, citizen_name, phone, locality, category, description, now, now))
+        INSERT INTO issues (ticket_id, citizen_name, phone, locality, category, description, image_filename, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (ticket_id, citizen_name, phone, locality, category, description, image_filename, now, now))
     conn.commit()
     conn.close()
 

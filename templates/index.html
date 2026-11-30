@@ -79,7 +79,7 @@
 
 <!-- Main Workspace -->
 <div class="row g-4">
-    <!-- Left: Raise an Issue Form (Sticky on Desktop) -->
+    <!-- Left: Raise an Issue Form -->
     <div class="col-lg-5">
         <div class="card p-4">
             <div class="d-flex align-items-center gap-2 mb-3">
@@ -117,6 +117,33 @@
                     <label class="form-label small fw-semibold text-secondary">Problem Description</label>
                     <textarea name="description" rows="3" class="form-control" placeholder="Describe the issue clearly with nearby landmarks..." required></textarea>
                 </div>
+
+                <!-- Live Camera Section -->
+                <div class="mb-3 p-3 bg-light border rounded-3">
+                    <label class="form-label small fw-semibold text-secondary d-block mb-2">
+                        <i class="bi bi-camera-fill text-primary me-1"></i>Capture Issue Photo (Live Camera)
+                    </label>
+                    <input type="hidden" name="captured_image" id="captured_image">
+
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <button type="button" id="startCameraBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                            <i class="bi bi-camera-video me-1"></i>Open Camera
+                        </button>
+                        <button type="button" id="captureBtn" class="btn btn-sm btn-success rounded-pill px-3 d-none">
+                            <i class="bi bi-camera me-1"></i>Click Photo
+                        </button>
+                        <button type="button" id="retakeBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-none">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>Retake
+                        </button>
+                    </div>
+
+                    <video id="cameraStream" autoplay playsinline class="w-100 rounded border d-none" style="max-height: 240px; object-fit: cover;"></video>
+                    <canvas id="photoCanvas" class="d-none"></canvas>
+                    <img id="photoPreview" alt="Captured Issue" class="w-100 rounded border d-none mt-2" style="max-height: 240px; object-fit: cover;">
+
+                    <small id="cameraStatus" class="text-muted d-block mt-1">Click "Open Camera" to take a live photo.</small>
+                </div>
+
                 <button type="submit" class="btn btn-gradient w-100 shadow-sm">
                     <i class="bi bi-send-fill me-2"></i>Submit to MLA Office
                 </button>
@@ -179,4 +206,68 @@
         </div>
     </div>
 </div>
+
+<script>
+    const startBtn = document.getElementById("startCameraBtn");
+    const captureBtn = document.getElementById("captureBtn");
+    const retakeBtn = document.getElementById("retakeBtn");
+    const video = document.getElementById("cameraStream");
+    const canvas = document.getElementById("photoCanvas");
+    const preview = document.getElementById("photoPreview");
+    const hiddenInput = document.getElementById("captured_image");
+    const statusText = document.getElementById("cameraStatus");
+
+    let stream = null;
+
+    function stopCamera() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+    }
+
+    startBtn.addEventListener("click", async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: "environment" } },
+                audio: false
+            });
+            video.srcObject = stream;
+            video.classList.remove("d-none");
+            preview.classList.add("d-none");
+            captureBtn.classList.remove("d-none");
+            startBtn.classList.add("d-none");
+            retakeBtn.classList.add("d-none");
+            statusText.className = "text-muted d-block mt-1";
+            statusText.textContent = "Camera is live. Point at the issue and click 'Click Photo'.";
+        } catch (err) {
+            statusText.className = "text-danger d-block mt-1";
+            statusText.textContent = "Camera access denied or unavailable. Please allow camera permission.";
+        }
+    });
+
+    captureBtn.addEventListener("click", () => {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const imageDataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        hiddenInput.value = imageDataUrl;
+        preview.src = imageDataUrl;
+
+        stopCamera();
+        video.classList.add("d-none");
+        preview.classList.remove("d-none");
+        captureBtn.classList.add("d-none");
+        retakeBtn.classList.remove("d-none");
+        statusText.className = "text-success d-block mt-1";
+        statusText.textContent = "Photo captured! Ready to submit.";
+    });
+
+    retakeBtn.addEventListener("click", () => {
+        hiddenInput.value = "";
+        preview.classList.add("d-none");
+        startBtn.click();
+    });
+</script>
 {% endblock %}
